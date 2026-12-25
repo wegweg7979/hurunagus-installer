@@ -186,14 +186,16 @@ jobs:
             --title "Hurunagus installer $tag" \
             --notes "Network installer ISO — $(stat -c%s "$ISO_NET") bytes.
 
-          One ISO, every Hurunagus variant, chosen from the boot menu. It carries no
-          payload: each menu entry installs its image from ghcr.io with Anaconda's
-          \`bootc\` kickstart command, so **the network is required at install time**.
+          One ISO, every Hurunagus variant, chosen in the installer (the first
+          screen Anaconda shows is the variant picker). It carries no
+          payload: the picker installs the chosen image from ghcr.io with
+          Anaconda's \`bootc\` kickstart command, so **the network is required
+          at install time**.
           The ~7 GiB offline ISO (embedded flagship payload, installs with no network)
           is built by the same workflow but is far over GitHub's 2 GiB per-file cap, so
           it stays an artifact.
 
-          Entry order, and the kickstart each one runs, are generated from
+          The picker list and its kickstarts are generated from
           \`variants.conf\`; boot-test both firmware paths before trusting an ISO." \
             "$ISO_NET"
           gh release view "$tag" --json url,tagName,assets \

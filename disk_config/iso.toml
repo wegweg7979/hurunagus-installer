@@ -6,9 +6,10 @@
 # is what stops an ISO built from one image from offering another as "offline".
 #
 # There is deliberately NO kickstart %post here.  The install logic lives in the
-# per-variant kickstarts the repack generates and writes to the ISO root
-# (<variant>.ks), and it re-points every boot entry at them; bootc-image-builder's
-# own /osbuild.ks is then unused.
+# single picker kickstart the repack generates and writes to the ISO root
+# (/hurunagus.ks — its %pre script asks which variant to install and generates
+# the payload lines), and it re-points every boot entry at it;
+# bootc-image-builder's own /osbuild.ks is then unused.
 #
 # Modules: the Storage and Users modules are what make the install interactive
 # (disk, user); Network must stay ENABLED because a `pull` variant installs from

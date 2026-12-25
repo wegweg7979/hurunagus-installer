@@ -73,7 +73,7 @@ net-iso: build
                      --input '"{{ anon_iso }}"' --output '"{{ net_iso }}"''
     ls -lh "{{ net_iso }}"
     echo
-    echo "No payload: every menu entry installs from ghcr.io, so this ISO needs the network."
+    echo "No payload: the picker installs every variant from ghcr.io, so this ISO needs the network."
 
 test:
     test/test-repack.sh
