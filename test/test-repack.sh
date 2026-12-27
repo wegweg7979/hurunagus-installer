@@ -29,14 +29,14 @@ python3 tools/make-variant-iso.py --variants variants.conf \
 xorriso -indev "$work/out.iso" -ls / >"$work/ls.txt" 2>&1 || true
 check "picker kickstart on the ISO"         "grep -q \"'hurunagus.ks'\" '$work/ls.txt'"
 check "no per-variant kickstarts on the ISO" \
-    "! grep -qE \"'hurunagus-(hyprland|silverblue|ublue).ks'\" '$work/ls.txt'"
+    "! grep -qE \"'hurunagus-(hyprland|silverblue|ublue|arch-bootc-omarchy).ks'\" '$work/ls.txt'"
 check "still two El Torito boot images"     "xorriso -indev '$work/out.iso' -report_el_torito plain 2>&1 | grep -c 'El Torito boot img :' | grep -qx 2"
 check "volume id unchanged"                 "xorriso -indev '$work/out.iso' -report_el_torito plain 2>&1 | grep -q \"Volume id    : 'Fedora-S-dvd-x86_64-45'\""
 
 check "BIOS menu points at the picker ks"   "grep -q '/hurunagus.ks' '$work/wd/bios.cfg'"
 check "BIOS menu no longer uses BIB's ks"   "! grep -q '/osbuild.ks' '$work/wd/bios.cfg'"
 check "no per-variant entries in BIOS menu" \
-    "! grep -qE 'hurunagus-(hyprland|silverblue|ublue).ks' '$work/wd/bios.cfg'"
+    "! grep -qE 'hurunagus-(hyprland|silverblue|ublue|arch-bootc-omarchy).ks' '$work/wd/bios.cfg'"
 check "every entry re-pointed at the picker" "grep -c '/hurunagus.ks' '$work/wd/bios.cfg' | grep -qx 4"
 # GRUB boots the first entry after its timeout; that entry must boot the
 # picker (which defaults to the offline variant), not a baked-in choice.
@@ -64,11 +64,12 @@ check "offline payload embedded for the flagship" \
 check "offline origin-fix retry embedded"   "grep -q 'hurunagus-origin-fix.service' '$work/wd/hurunagus.ks'"
 check "pull payload embedded (silverblue)"  "grep -q 'bootc --source-imgref=registry:ghcr.io/wegweg7979/hurunagus-silverblue:latest --target-imgref=ghcr.io/wegweg7979/hurunagus-silverblue:latest' '$work/wd/hurunagus.ks'"
 check "pull payload embedded (ublue)"       "grep -q 'bootc --source-imgref=registry:ghcr.io/wegweg7979/hurunagus-ublue:latest --target-imgref=ghcr.io/wegweg7979/hurunagus-ublue:latest' '$work/wd/hurunagus.ks'"
+check "pull payload embedded (arch-bootc-omarchy)" "grep -q 'bootc --source-imgref=registry:ghcr.io/wegweg7979/arch-bootc-omarchy:latest --target-imgref=ghcr.io/wegweg7979/arch-bootc-omarchy:latest' '$work/wd/hurunagus.ks'"
 check "picker keeps the bootc/ostreecontainer payloads distinct" \
     "! grep -q 'bootc --source-imgref=registry:ghcr.io/wegweg7979/hurunagus-hyprland:latest' '$work/wd/hurunagus.ks'"
 check "picker documents the cmdline preset" "grep -q 'hurunagus.variant=' '$work/wd/hurunagus.ks'"
 check "picker prompt timeout defaults to 30s" "grep -q 'HURUNAGUS_PICK_TIMEOUT:-30' '$work/wd/hurunagus.ks'"
-check "picker lists every variant"          "grep -q 'Hurunagus Silverblue' '$work/wd/hurunagus.ks' && grep -q 'Hurunagus uBlue' '$work/wd/hurunagus.ks'"
+check "picker lists every variant"          "grep -q 'Hurunagus Silverblue' '$work/wd/hurunagus.ks' && grep -q 'Hurunagus uBlue' '$work/wd/hurunagus.ks' && grep -q 'Hurunagus Arch Omarchy' '$work/wd/hurunagus.ks'"
 
 echo "== picker behaviour (the extracted %pre script) =="
 awk '/^%pre/{f=1;next} /^%end$/{f=0} f' "$work/wd/hurunagus.ks" >"$work/picker.sh"
@@ -84,6 +85,7 @@ picker_run() { # $1=name $2=cmdline $3=console path; writes $work/$1.ks, sets pi
         bash "$work/picker.sh" >"$work/$1.log" 2>&1 || picker_rc=$?
 }
 printf '2\n' >"$work/console-num2"
+printf '4\n' >"$work/console-num4"
 printf '9\n3\n' >"$work/console-invalid"
 printf 'hurunagus-silverblue\n' >"$work/console-name"
 : >"$work/console-empty"
@@ -91,6 +93,10 @@ printf 'hurunagus-silverblue\n' >"$work/console-name"
 picker_run preset 'quiet hurunagus.variant=hurunagus-ublue' /nonexistent-hurunagus-console
 check "cmdline preset skips prompt and pulls ublue" \
     "[ $picker_rc -eq 0 ] && grep -q 'bootc --source-imgref=registry:ghcr.io/wegweg7979/hurunagus-ublue:latest' '$work/preset.ks'"
+
+picker_run preset-arch 'quiet hurunagus.variant=arch-bootc-omarchy' /nonexistent-hurunagus-console
+check "cmdline preset skips prompt and pulls arch-bootc-omarchy" \
+    "[ $picker_rc -eq 0 ] && grep -q 'bootc --source-imgref=registry:ghcr.io/wegweg7979/arch-bootc-omarchy:latest' '$work/preset-arch.ks'"
 
 picker_run rescue 'quiet inst.rescue' /nonexistent-hurunagus-console
 check "rescue mode uses the default payload without prompting" \
@@ -103,6 +109,10 @@ check "answering 2 selects silverblue from the registry" \
 picker_run invalid 'quiet' "$work/console-invalid"
 check "an invalid answer reprompts, then 3 selects ublue" \
     "[ $picker_rc -eq 0 ] && grep -q 'bootc --source-imgref=registry:ghcr.io/wegweg7979/hurunagus-ublue:latest' '$work/invalid.ks'"
+
+picker_run num4 'quiet' "$work/console-num4"
+check "answering 4 selects arch-bootc-omarchy from the registry" \
+    "[ $picker_rc -eq 0 ] && grep -q 'bootc --source-imgref=registry:ghcr.io/wegweg7979/arch-bootc-omarchy:latest' '$work/num4.ks'"
 
 picker_run byname 'quiet' "$work/console-name"
 check "answering a variant name selects it" \
@@ -124,13 +134,13 @@ check "payload deleted from the network ISO"  "! grep -q \"'container'\" '$work/
 check "BIB's own kickstarts deleted"          "! grep -qE \"'osbuild-base?.ks'\" '$work/net-ls.txt'"
 check "picker kickstart present on the network ISO" "grep -q \"'hurunagus.ks'\" '$work/net-ls.txt'"
 check "no per-variant kickstarts on the network ISO" \
-    "! grep -qE \"'hurunagus-(hyprland|silverblue|ublue).ks'\" '$work/net-ls.txt'"
+    "! grep -qE \"'hurunagus-(hyprland|silverblue|ublue|arch-bootc-omarchy).ks'\" '$work/net-ls.txt'"
 check "first entry points at the picker on the network ISO" \
     "awk '/^menuentry /{n++} n==1 && /inst.ks/{print; exit}' '$work/netwd/bios.cfg' | grep -q '/hurunagus.ks'"
 check "even the default variant now pulls from the registry" \
     "grep -q 'bootc --source-imgref=registry:ghcr.io/wegweg7979/hurunagus-hyprland:latest' '$work/netwd/hurunagus.ks'"
 check "every variant is embedded as a pull on the network ISO" \
-    "grep -q 'bootc --source-imgref=registry:ghcr.io/wegweg7979/hurunagus-silverblue:latest' '$work/netwd/hurunagus.ks' && grep -q 'bootc --source-imgref=registry:ghcr.io/wegweg7979/hurunagus-ublue:latest' '$work/netwd/hurunagus.ks'"
+    "grep -q 'bootc --source-imgref=registry:ghcr.io/wegweg7979/hurunagus-silverblue:latest' '$work/netwd/hurunagus.ks' && grep -q 'bootc --source-imgref=registry:ghcr.io/wegweg7979/hurunagus-ublue:latest' '$work/netwd/hurunagus.ks' && grep -q 'bootc --source-imgref=registry:ghcr.io/wegweg7979/arch-bootc-omarchy:latest' '$work/netwd/hurunagus.ks'"
 check "no payload install line on the network ISO" \
     "! grep -q '^ostreecontainer --url=/run/install/repo/container' '$work/netwd/hurunagus.ks'"
 check "network ISO still bootable (2 el torito images)" \
