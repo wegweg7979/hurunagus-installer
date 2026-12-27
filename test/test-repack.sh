@@ -64,7 +64,11 @@ check "offline payload embedded for the flagship" \
 check "offline origin-fix retry embedded"   "grep -q 'hurunagus-origin-fix.service' '$work/wd/hurunagus.ks'"
 check "pull payload embedded (silverblue)"  "grep -q 'bootc --source-imgref=registry:ghcr.io/wegweg7979/hurunagus-silverblue:latest --target-imgref=ghcr.io/wegweg7979/hurunagus-silverblue:latest' '$work/wd/hurunagus.ks'"
 check "pull payload embedded (ublue)"       "grep -q 'bootc --source-imgref=registry:ghcr.io/wegweg7979/hurunagus-ublue:latest --target-imgref=ghcr.io/wegweg7979/hurunagus-ublue:latest' '$work/wd/hurunagus.ks'"
-check "pull payload embedded (arch-bootc-omarchy)" "grep -q 'bootc --source-imgref=registry:ghcr.io/wegweg7979/arch-bootc-omarchy:latest --target-imgref=ghcr.io/wegweg7979/arch-bootc-omarchy:latest' '$work/wd/hurunagus.ks'"
+check "pull payload embedded (arch-bootc-omarchy)" "grep -q 'bootc --source-imgref=registry:ghcr.io/wegweg7979/arch-bootc-omarchy:latest --target-imgref=ghcr.io/wegweg7979/arch-bootc-omarchy:latest --bootloader=systemd' '$work/wd/hurunagus.ks'"
+check "silverblue pull line does not request a bootloader" \
+    "! grep 'bootc --source-imgref=registry:ghcr.io/wegweg7979/hurunagus-silverblue:latest' '$work/wd/hurunagus.ks' | grep -q -- '--bootloader=systemd'"
+check "ublue pull line does not request a bootloader" \
+    "! grep 'bootc --source-imgref=registry:ghcr.io/wegweg7979/hurunagus-ublue:latest' '$work/wd/hurunagus.ks' | grep -q -- '--bootloader=systemd'"
 check "picker keeps the bootc/ostreecontainer payloads distinct" \
     "! grep -q 'bootc --source-imgref=registry:ghcr.io/wegweg7979/hurunagus-hyprland:latest' '$work/wd/hurunagus.ks'"
 check "picker documents the cmdline preset" "grep -q 'hurunagus.variant=' '$work/wd/hurunagus.ks'"
@@ -96,7 +100,7 @@ check "cmdline preset skips prompt and pulls ublue" \
 
 picker_run preset-arch 'quiet hurunagus.variant=arch-bootc-omarchy' /nonexistent-hurunagus-console
 check "cmdline preset skips prompt and pulls arch-bootc-omarchy" \
-    "[ $picker_rc -eq 0 ] && grep -q 'bootc --source-imgref=registry:ghcr.io/wegweg7979/arch-bootc-omarchy:latest' '$work/preset-arch.ks'"
+    "[ $picker_rc -eq 0 ] && grep -q 'bootc --source-imgref=registry:ghcr.io/wegweg7979/arch-bootc-omarchy:latest --target-imgref=ghcr.io/wegweg7979/arch-bootc-omarchy:latest --bootloader=systemd' '$work/preset-arch.ks'"
 
 picker_run rescue 'quiet inst.rescue' /nonexistent-hurunagus-console
 check "rescue mode uses the default payload without prompting" \
@@ -112,7 +116,7 @@ check "an invalid answer reprompts, then 3 selects ublue" \
 
 picker_run num4 'quiet' "$work/console-num4"
 check "answering 4 selects arch-bootc-omarchy from the registry" \
-    "[ $picker_rc -eq 0 ] && grep -q 'bootc --source-imgref=registry:ghcr.io/wegweg7979/arch-bootc-omarchy:latest' '$work/num4.ks'"
+    "[ $picker_rc -eq 0 ] && grep -q 'bootc --source-imgref=registry:ghcr.io/wegweg7979/arch-bootc-omarchy:latest --target-imgref=ghcr.io/wegweg7979/arch-bootc-omarchy:latest --bootloader=systemd' '$work/num4.ks'"
 
 picker_run byname 'quiet' "$work/console-name"
 check "answering a variant name selects it" \
@@ -140,7 +144,7 @@ check "first entry points at the picker on the network ISO" \
 check "even the default variant now pulls from the registry" \
     "grep -q 'bootc --source-imgref=registry:ghcr.io/wegweg7979/hurunagus-hyprland:latest' '$work/netwd/hurunagus.ks'"
 check "every variant is embedded as a pull on the network ISO" \
-    "grep -q 'bootc --source-imgref=registry:ghcr.io/wegweg7979/hurunagus-silverblue:latest' '$work/netwd/hurunagus.ks' && grep -q 'bootc --source-imgref=registry:ghcr.io/wegweg7979/hurunagus-ublue:latest' '$work/netwd/hurunagus.ks' && grep -q 'bootc --source-imgref=registry:ghcr.io/wegweg7979/arch-bootc-omarchy:latest' '$work/netwd/hurunagus.ks'"
+    "grep -q 'bootc --source-imgref=registry:ghcr.io/wegweg7979/hurunagus-silverblue:latest' '$work/netwd/hurunagus.ks' && grep -q 'bootc --source-imgref=registry:ghcr.io/wegweg7979/hurunagus-ublue:latest' '$work/netwd/hurunagus.ks' && grep -q 'bootc --source-imgref=registry:ghcr.io/wegweg7979/arch-bootc-omarchy:latest --target-imgref=ghcr.io/wegweg7979/arch-bootc-omarchy:latest --bootloader=systemd' '$work/netwd/hurunagus.ks'"
 check "no payload install line on the network ISO" \
     "! grep -q '^ostreecontainer --url=/run/install/repo/container' '$work/netwd/hurunagus.ks'"
 check "network ISO still bootable (2 el torito images)" \

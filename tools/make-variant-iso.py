@@ -195,13 +195,22 @@ touch {MARKER}
 """
 
 
+def ks_pull_line(v: Variant) -> str:
+    # Arch is composefs-native and ships systemd-boot with no bootupd payload,
+    # so Anaconda's grub/bootupd default fails there; it needs
+    # --bootloader=systemd.  Fedora variants keep the working grub/bootupd
+    # default and get no flag.
+    bootloader = " --bootloader=systemd" if v.name == "arch-bootc-omarchy" else ""
+    return f"bootc --source-imgref=registry:{v.address} --target-imgref={v.address}{bootloader}"
+
+
 def ks_pull(v: Variant) -> str:
     return f"""# Hurunagus installer — {v.label} ({v.address})
 # Installed straight from the registry with Anaconda's `bootc` kickstart
 # command (Fedora 43+/RHEL 10): no payload is copied, and the system tracks this
 # image from its first boot.  Network is REQUIRED — a failure fails the install
 # rather than leaving the wrong distribution on the disk.
-bootc --source-imgref=registry:{v.address} --target-imgref={v.address}
+{ks_pull_line(v)}
 """
 
 
@@ -655,7 +664,7 @@ def verify(iso_out: Path, volid: str, variants: list[Variant], workdir: Path, md
         if PAYLOAD_REF in ks_body:
             die(f"{PICKER_KS} on the network ISO still installs the embedded payload")
         for v in variants:
-            if f"bootc --source-imgref=registry:{v.address}" not in ks_body:
+            if ks_pull_line(v) not in ks_body.splitlines():
                 die(f"{PICKER_KS} on the network ISO does not install {v.address} from the registry")
     else:
         if PAYLOAD_REF not in ks_body:
@@ -663,7 +672,7 @@ def verify(iso_out: Path, volid: str, variants: list[Variant], workdir: Path, md
         if f"bootc --source-imgref=registry:{offline.address}" in ks_body:
             die(f"{PICKER_KS} installs the offline variant from the registry instead of the embedded payload")
         for v in variants:
-            if v.mode != "offline" and f"bootc --source-imgref=registry:{v.address}" not in ks_body:
+            if v.mode != "offline" and ks_pull_line(v) not in ks_body.splitlines():
                 die(f"{PICKER_KS} does not install {v.address} from the registry")
     if strip_payload:
         # A network ISO must not carry the payload, and no kickstart on it may
